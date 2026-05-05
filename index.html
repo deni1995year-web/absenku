@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMPN 10 Kaur – Sistem Absensi</title>
+  <meta name="description" content="Sistem Absensi Digital SMPN 10 Kaur untuk Guru dan Tenaga Kependidikan" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LOGIN PAGE -->
+  <div id="page-login" class="page active">
+    <div class="login-bg">
+      <div class="login-orb orb1"></div>
+      <div class="login-orb orb2"></div>
+      <div class="login-orb orb3"></div>
+    </div>
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon">🏫</div>
+        <h1>SMPN 10 Kaur</h1>
+        <p>Sistem Absensi Digital</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">👤</span>
+            <input type="text" id="login-username" placeholder="Masukkan username" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="login-password" placeholder="Masukkan password" required />
+          </div>
+        </div>
+        <div id="login-error" class="login-error hidden">Username atau password salah!</div>
+        <button type="submit" class="btn-primary btn-full">Masuk</button>
+      </form>
+      <div class="login-hint">
+        <p><strong>Demo:</strong> admin / admin123 &nbsp;|&nbsp; guru01 / guru123</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="page-app" class="page hidden">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">🏫</div>
+        <div>
+          <div class="sidebar-title">SMPN 10 Kaur</div>
+          <div class="sidebar-subtitle">Sistem Absensi</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-user" id="sidebar-user"></div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-right">
+          <div class="clock" id="live-clock"></div>
+          <button class="btn-logout" id="btn-logout">Keluar</button>
+        </div>
+      </header>
+
+      <main class="content" id="main-content">
+        <!-- DASHBOARD (Admin) -->
+        <section id="view-dashboard" class="view hidden">
+          <div class="page-header">
+            <h2>Dashboard</h2>
+            <span class="page-date" id="dash-date"></span>
+          </div>
+          <div class="stats-grid" id="stats-grid"></div>
+          <div class="dashboard-bottom">
+            <div class="card">
+              <div class="card-header"><h3>Absensi Hari Ini</h3></div>
+              <div class="table-wrap">
+                <table class="data-table" id="today-table">
+                  <thead><tr><th>Nama</th><th>Jabatan</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+                  <tbody id="today-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Aktivitas Terbaru</h3></div>
+              <div id="recent-activity"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABSEN (Guru/Tendik) -->
+        <section id="view-absen" class="view hidden">
+          <div class="page-header"><h2>Absen Harian</h2></div>
+          <div class="absen-layout">
+            <div class="card absen-card">
+              <div class="absen-status-banner" id="absen-status-banner">
+                <div class="absen-status-icon" id="absen-status-icon">📍</div>
+                <div id="absen-status-text">Mendapatkan lokasi Anda...</div>
+              </div>
+              <div id="absen-map" class="absen-map"></div>
+              <div class="absen-info-row">
+                <div class="absen-info-item">
+                  <span class="info-label">Jarak ke Sekolah</span>
+                  <span class="info-value" id="absen-distance">–</span>
+                </div>
+                <div class="absen-info-item">
+                  <span class="info-label">Radius Absen</span>
+                  <span class="info-value" id="absen-radius-display">50 m</span>
+                </div>
+                <div class="absen-info-item">
+                  <span class="info-label">Status Lokasi</span>
+                  <span class="info-value" id="absen-loc-status">–</span>
+                </div>
+              </div>
+              <div class="absen-time-row">
+                <div class="absen-time-box">
+                  <div class="time-label">Masuk</div>
+                  <div class="time-val" id="disp-masuk">–</div>
+                </div>
+                <div class="absen-time-box">
+                  <div class="time-label">Pulang</div>
+                  <div class="time-val" id="disp-pulang">–</div>
+                </div>
+              </div>
+              <div class="absen-actions">
+                <button class="btn-absen masuk" id="btn-absen-masuk">📸 Absen Masuk</button>
+                <button class="btn-absen pulang" id="btn-absen-pulang">🚪 Absen Pulang</button>
+              </div>
+              <div class="camera-section hidden" id="camera-section">
+                <video id="camera-video" autoplay playsinline></video>
+                <canvas id="camera-canvas" class="hidden"></canvas>
+                <div class="camera-controls">
+                  <button class="btn-secondary" id="btn-capture">📷 Ambil Foto</button>
+                  <button class="btn-danger" id="btn-cancel-cam">✖ Batal</button>
+                </div>
+                <img id="preview-photo" class="photo-preview hidden" alt="Foto absen" />
+                <button class="btn-primary hidden" id="btn-confirm-absen">✅ Konfirmasi Absen</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Riwayat Absen Saya</h3></div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+                  <tbody id="my-history-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LAPORAN -->
+        <section id="view-laporan" class="view hidden">
+          <div class="page-header"><h2>Laporan Absensi</h2></div>
+          <div class="card filter-card">
+            <div class="filter-row">
+              <div class="form-group">
+                <label>Bulan</label>
+                <select id="filter-bulan" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label>Tahun</label>
+                <select id="filter-tahun" class="form-control"></select>
+              </div>
+              <div class="form-group" id="filter-user-wrap">
+                <label>Pegawai</label>
+                <select id="filter-user" class="form-control"></select>
+              </div>
+              <button class="btn-primary" id="btn-filter-laporan">🔍 Tampilkan</button>
+              <button class="btn-secondary" id="btn-export-laporan">📥 Export CSV</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Rekap Absensi</h3></div>
+            <div class="table-wrap">
+              <table class="data-table" id="laporan-table">
+                <thead><tr><th>Tanggal</th><th>Nama</th><th>Jabatan</th><th>Masuk</th><th>Pulang</th><th>Status</th><th>Foto</th></tr></thead>
+                <tbody id="laporan-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATA PEGAWAI -->
+        <section id="view-pegawai" class="view hidden">
+          <div class="page-header">
+            <h2>Data Pegawai</h2>
+            <button class="btn-primary" id="btn-add-pegawai">+ Tambah Pegawai</button>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table" id="pegawai-table">
+                <thead><tr><th>Nama</th><th>Username</th><th>Jabatan</th><th>Role</th><th>Aksi</th></tr></thead>
+                <tbody id="pegawai-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PENGATURAN -->
+        <section id="view-pengaturan" class="view hidden">
+          <div class="page-header"><h2>Pengaturan Sistem</h2></div>
+          <div class="settings-grid">
+            <div class="card">
+              <div class="card-header"><h3>📍 Lokasi Sekolah</h3></div>
+              <p class="settings-desc">Klik pada peta untuk mengatur lokasi sekolah. Atau masukkan koordinat manual.</p>
+              <div id="settings-map" class="settings-map"></div>
+              <div class="settings-coords">
+                <div class="form-group">
+                  <label>Latitude</label>
+                  <input type="number" id="set-lat" class="form-control" step="0.000001" />
+                </div>
+                <div class="form-group">
+                  <label>Longitude</label>
+                  <input type="number" id="set-lng" class="form-control" step="0.000001" />
+                </div>
+              </div>
+              <button class="btn-primary" id="btn-save-lokasi">💾 Simpan Lokasi</button>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>⚙️ Konfigurasi Absen</h3></div>
+              <div class="form-group">
+                <label>Radius Absen (meter)</label>
+                <input type="number" id="set-radius" class="form-control" min="10" max="500" />
+              </div>
+              <div class="form-group">
+                <label>Jam Masuk (Batas Tepat Waktu)</label>
+                <input type="time" id="set-jam-masuk" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Jam Pulang (Batas Minimal)</label>
+                <input type="time" id="set-jam-pulang" class="form-control" />
+              </div>
+              <button class="btn-primary" id="btn-save-config">💾 Simpan Konfigurasi</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL PEGAWAI -->
+  <div id="modal-pegawai" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-pegawai-title">Tambah Pegawai</h3>
+        <button class="modal-close" id="modal-pegawai-close">✖</button>
+      </div>
+      <form id="form-pegawai" class="modal-form">
+        <input type="hidden" id="peg-id" />
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="peg-nama" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="peg-username" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="peg-password" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Jabatan</label>
+          <input type="text" id="peg-jabatan" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="peg-role" class="form-control">
+            <option value="guru">Guru</option>
+            <option value="tendik">Tendik</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="modal-pegawai-cancel">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FOTO -->
+  <div id="modal-foto" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Foto Absen</h3>
+        <button class="modal-close" id="modal-foto-close">✖</button>
+      </div>
+      <img id="modal-foto-img" src="" alt="Foto absen" style="width:100%;border-radius:8px;" />
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
